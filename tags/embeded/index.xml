@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Embeded on MoonLab</title><link>https://moonlab.top/tags/embeded/</link><description>Recent content in Embeded on MoonLab</description><generator>Hugo -- 0.143.1</generator><language>zh-CN</language><lastBuildDate>Sat, 01 Nov 2025 14:20:04 +0800</lastBuildDate><atom:link href="https://moonlab.top/tags/embeded/index.xml" rel="self" type="application/rss+xml"/><item><title>VSCode + OpenOCD 远程调试开发STM32</title><link>https://moonlab.top/posts/2025/daplink-remote-debug/</link><pubDate>Sat, 01 Nov 2025 14:20:04 +0800</pubDate><guid>https://moonlab.top/posts/2025/daplink-remote-debug/</guid><description>&lt;p>&lt;img loading="lazy" src="c32edaab8195003b5131f89c36e83f22.jpg" alt="" />
+&lt;/p>
+&lt;pre tabindex="0">&lt;code>[PC] --Wi-Fi--&amp;gt; [树莓派5] --USB--&amp;gt; [DAPLink] --SWD--&amp;gt; [STM32目标板]
+&lt;/code>&lt;/pre>&lt;h1 id="树莓派配置">树莓派配置&lt;/h1>
+&lt;p>测试Daplink USB连接状态&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;">&lt;code class="language-shell" data-lang="shell">&lt;span style="display:flex;">&lt;span>lsusb
+&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;h2 id="必要的包">必要的包&lt;/h2>
+&lt;ul>
+&lt;li>openocd&lt;/li>
+&lt;li>gdb-multiarch&lt;/li>
+&lt;li>git&lt;/li>
+&lt;li>make&lt;/li>
+&lt;/ul>
+&lt;div class="highlight">&lt;pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;">&lt;code class="language-shell" data-lang="shell">&lt;span style="display:flex;">&lt;span>sudo apt install openocd gdb-multiarch git make
+&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;h2 id="openocd">OpenOCD&lt;/h2>
+&lt;div class="highlight">&lt;pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;">&lt;code class="language-shell" data-lang="shell">&lt;span style="display:flex;">&lt;span>openocd -f interface/cmsis-dap.cfg -f target/stm32f1x.cfg
+&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>默认情况下，OpenOCD启动的GDB服务器（3333端口）只监听本地回环地址（&lt;code>127.0.0.1&lt;/code>）&lt;/p>
+&lt;p>我们需要让OpenOCD监听所有网络接口（&lt;code>0.0.0.0&lt;/code>）&lt;/p>
+&lt;pre tabindex="0">&lt;code>nano ~/remote_daplink.cfg
+&lt;/code>&lt;/pre>&lt;pre tabindex="0">&lt;code># 指定使用CMSIS-DAP接口
+adapter driver cmsis-dap
+# 使用SWD协议，STM32F1支持SWD
+transport select swd
+# 可选：设置适配器速度，如果连接不稳定可以降低速度（单位kHz）
+adapter speed 1000
+# 指定STM32F1x的目标配置文件
+source [find target/stm32f1x.cfg]
+bindto 0.0.0.0
+gdb_port 3333
+telnet_port 4444
+tcl_port 6666
+# 可选：如果你希望OpenOCD在后台运行（作为守护进程
+# daemon_startup attach
+&lt;/code>&lt;/pre>&lt;div class="highlight">&lt;pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;">&lt;code class="language-shell" data-lang="shell">&lt;span style="display:flex;">&lt;span>sudo openocd -f ~/remote_daplink.cfg
+&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>Tips: &lt;code>-d&lt;/code>：输出调试信息&lt;/p></description></item><item><title>Keil5 编译错误 error: call to undeclared function '__enable_irq'</title><link>https://moonlab.top/posts/2025/keil-i2c-error/</link><pubDate>Sat, 06 Sep 2025 21:25:30 +0800</pubDate><guid>https://moonlab.top/posts/2025/keil-i2c-error/</guid><description>&lt;p>&lt;img loading="lazy" src="Cursor_V82vfScjj0.png" alt="" />
+&lt;/p>
+&lt;p>&lt;code>stm32f1xx_hal_i2c.c&lt;/code> 中 &lt;code>__enable_irq&lt;/code> 和 &lt;code>disable_irq&lt;/code> 函数出现了报错：&lt;/p>
+&lt;pre tabindex="0">&lt;code>error: call to undeclared function &amp;#39;__enable_irq&amp;#39;; ISO C99 and later do not support implicit of function declarations
+&lt;/code>&lt;/pre>&lt;p>在 core_cm3.h -&amp;gt; cmsis_compiler.h -&amp;gt; cmsis_armclang.h (ARM Compiler 6) 或 cmsis_armcc.h (AC5) 中对这两个方法没有定义，只有一段注释：&lt;/p>
+&lt;p>&lt;img loading="lazy" src="Cursor_PY4yNMqFgJ.png" alt="" />
+&lt;/p>
+&lt;p>&lt;code>__enable_irq&lt;/code> 和 &lt;code>disable_irq&lt;/code> 控制的是PRIMASK寄存器值。&lt;/p>
+&lt;p>是一种 intrinsic 函数，编译器会自动识别并替换为相关的指令，它们其实是编译器的一部分，实际的定义位于Keil的 arm_compat.h 中。&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;">&lt;code class="language-c" data-lang="c">&lt;span style="display:flex;">&lt;span>&lt;span style="color:#75715e">/*
+&lt;/span>&lt;/span>&lt;/span>&lt;span style="display:flex;">&lt;span>&lt;span style="color:#75715e"> * Arm Compiler 6 (armclang)
+&lt;/span>&lt;/span>&lt;/span>&lt;span style="display:flex;">&lt;span>&lt;span style="color:#75715e"> */&lt;/span>
+&lt;/span>&lt;/span>&lt;span style="display:flex;">&lt;span>&lt;span style="color:#75715e">#elif defined (__ARMCC_VERSION) &amp;amp;&amp;amp; (__ARMCC_VERSION &amp;gt;= 6010050)
+&lt;/span>&lt;/span>&lt;/span>&lt;span style="display:flex;">&lt;span>&lt;span style="color:#75715e">&lt;/span>  &lt;span style="color:#75715e">#include&lt;/span> &lt;span style="color:#75715e">&amp;#34;cmsis_armclang.h&amp;#34;&lt;/span>&lt;span style="color:#75715e">
+&lt;/span>&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>在其中，这个头文件 &lt;code>arm_compat.h&lt;/code> 本该是不存在的：&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;">&lt;code class="language-c" data-lang="c">&lt;span style="display:flex;">&lt;span>&lt;span style="color:#75715e">#include&lt;/span> &lt;span style="color:#75715e">&amp;lt;arm_compat.h&amp;gt;&lt;/span>&lt;span style="color:#75715e">
+&lt;/span>&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>在&lt;code>.\Drivers\CMSIS\Include&lt;/code> 中多了一个&lt;code>arm_compat.h&lt;/code>文件，这会导致覆盖编译器的头文件，所以会出现一系列错误。&lt;/p></description></item></channel></rss>
